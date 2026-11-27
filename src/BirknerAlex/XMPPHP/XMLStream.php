@@ -258,7 +258,7 @@ class XMLStream {
 			$ns_tags = array($xpath);
 		}
 		foreach($ns_tags as $ns_tag) {
-			list($l, $r) = explode('}', $ns_tag);
+			list($l, $r) = array_pad(explode('}', $ns_tag), 2, null);
 			if ($r != null) {
 				$xpart = array(substr($l, 1), $r);
 			} else {
@@ -589,7 +589,7 @@ class XMLStream {
 		if(array_key_exists('XMLNS', $attr)) {
 			$this->current_ns[$this->xml_depth] = $attr['XMLNS'];
 		} else {
-			$this->current_ns[$this->xml_depth] = $this->current_ns[$this->xml_depth - 1];
+			$this->current_ns[$this->xml_depth] = $this->current_ns[$this->xml_depth - 1] ?? null;
 			if(!$this->current_ns[$this->xml_depth]) $this->current_ns[$this->xml_depth] = $this->default_ns;
 		}
 		$ns = $this->current_ns[$this->xml_depth];
@@ -603,11 +603,11 @@ class XMLStream {
 		if(!strstr($name, ":") === false)
 		{
 			$name = explode(':', $name);
-			$ns = $this->ns_map[$name[0]];
+			$ns = $this->ns_map[$name[0]] ?? null;
 			$name = $name[1];
 		}
 		$obj = new XMLObj($name, $ns, $attr);
-		if($this->xml_depth > 1) {
+		if($this->xml_depth > 1 && isset($this->xmlobj[$this->xml_depth - 1]) && $this->xmlobj[$this->xml_depth - 1] instanceof XMLObj) {
 			$this->xmlobj[$this->xml_depth - 1]->subs[] = $obj;
 		}
 		$this->xmlobj[$this->xml_depth] = $obj;
@@ -654,7 +654,8 @@ class XMLStream {
 				}
 			}
 			foreach($this->nshandlers as $handler) {
-				if($handler[4] != 1 and array_key_exists(2, $this->xmlobj) and  $this->xmlobj[2]->hasSub($handler[0])) {
+				$searchxml = null;
+				if($handler[4] != 1 and isset($this->xmlobj[2]) and  $this->xmlobj[2]->hasSub($handler[0])) {
 					$searchxml = $this->xmlobj[2]->sub($handler[0]);
 				} elseif(is_array($this->xmlobj) and array_key_exists(2, $this->xmlobj)) {
 					$searchxml = $this->xmlobj[2];
@@ -666,7 +667,7 @@ class XMLStream {
 				}
 			}
 			foreach($this->idhandlers as $id => $handler) {
-				if(array_key_exists('id', $this->xmlobj[2]->attrs) and $this->xmlobj[2]->attrs['id'] == $id) {
+				if(isset($this->xmlobj[2]) and array_key_exists('id', $this->xmlobj[2]->attrs) and $this->xmlobj[2]->attrs['id'] == $id) {
 					if($handler[1] === null) $handler[1] = $this;
 					$handler[1]->{$handler[0]}($this->xmlobj[2]);
 					#id handlers are only used once
@@ -706,7 +707,7 @@ class XMLStream {
 	 * @param string   $data
 	 */
 	public function charXML($parser, $data) {
-		if(array_key_exists($this->xml_depth, $this->xmlobj)) {
+		if(is_array($this->xmlobj) && isset($this->xmlobj[$this->xml_depth])) {
 			$this->xmlobj[$this->xml_depth]->data .= $data;
 		}
 	}

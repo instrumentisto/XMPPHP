@@ -104,7 +104,7 @@ class XMLObj {
 	public function printObj($depth = 0) {
 		print str_repeat("\t", $depth) . $this->name . " " . $this->ns . ' ' . $this->data;
 		print "\n";
-		foreach($this->subs as $sub) {
+		foreach((array) $this->subs as $sub) {
 			$sub->printObj($depth + 1);
 		}
 	}
@@ -123,7 +123,7 @@ class XMLObj {
 			}
 		}
 		$str .= ">";
-		foreach($this->subs as $sub) {
+		foreach((array) $this->subs as $sub) {
 			$str .= $sub->toString();
 		}
 		$body = htmlspecialchars($this->data);
@@ -138,7 +138,7 @@ class XMLObj {
 	 * @return boolean
 	 */
 	public function hasSub($name, $ns = null) {
-		foreach($this->subs as $sub) {
+		foreach((array) $this->subs as $sub) {
 			if(($name == "*" or $sub->name == $name) and ($ns == null or $sub->ns == $ns)) return true;
 		}
 		return false;
@@ -153,7 +153,7 @@ class XMLObj {
 	 */
 	public function sub($name, $attrs = null, $ns = null) {
 		#TODO attrs is ignored
-		foreach($this->subs as $sub) {
+		foreach((array) $this->subs as $sub) {
 			if($sub->name == $name and ($ns == null or $sub->ns == $ns)) {
 				return $sub;
 			}

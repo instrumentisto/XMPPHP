@@ -238,7 +238,7 @@ class XMPP extends XMLStream {
 			$payload['type'] = 'chat';
 		}
 		$body = $xml->sub('body');
-		$payload['from'] = $xml->attrs['from'];
+		$payload['from'] = $xml->attrs['from'] ?? null;
 		$payload['body'] = is_object($body) ? $body->data : FALSE; // $xml->sub('body')->data;
 		$payload['xml'] = $xml;
 		$this->log->log("Message: {$payload['body']}", Log::LEVEL_DEBUG);
@@ -253,7 +253,7 @@ class XMPP extends XMLStream {
 	public function presence_handler($xml) {
 		$payload['type'] = (isset($xml->attrs['type'])) ? $xml->attrs['type'] : 'available';
 		$payload['show'] = (isset($xml->sub('show')->data)) ? $xml->sub('show')->data : $payload['type'];
-		$payload['from'] = $xml->attrs['from'];
+		$payload['from'] = $xml->attrs['from'] ?? null;
 		$payload['status'] = (isset($xml->sub('status')->data)) ? $xml->sub('status')->data : '';
 		$payload['priority'] = (isset($xml->sub('priority')->data)) ? intval($xml->sub('priority')->data) : 0;
 		$payload['xml'] = $xml;
@@ -325,7 +325,7 @@ class XMPP extends XMLStream {
 	 * @param string $xml
 	 */
 	protected function resource_bind_handler($xml) {
-		if($xml->attrs['type'] == 'result') {
+		if(($xml->attrs['type'] ?? null) == 'result') {
 			$this->log->log("Bound to " . $xml->sub('bind')->sub('jid')->data);
 			$this->fulljid = $xml->sub('bind')->sub('jid')->data;
 			$jidarray = explode('/',$this->fulljid);
@@ -353,13 +353,14 @@ class XMPP extends XMLStream {
 	*/
 	protected function roster_iq_handler($xml) {
 		$status = "result";
+		$contacts = array();
 		$xmlroster = $xml->sub('query');
 		foreach($xmlroster->subs as $item) {
 			$groups = array();
 			if ($item->name == 'item') {
 				$jid = $item->attrs['jid']; //REQUIRED
-				$name = $item->attrs['name']; //MAY
-				$subscription = $item->attrs['subscription'];
+				$name = $item->attrs['name'] ?? null; //MAY
+				$subscription = $item->attrs['subscription'] ?? null;
 				foreach($item->subs as $subitem) {
 					if ($subitem->name == 'group') {
 						$groups[] = $subitem->data;
@@ -375,8 +376,10 @@ class XMPP extends XMLStream {
 				$this->roster->addContact($contact[0], $contact[1], $contact[2], $contact[3]);
 			}
 		}
-		if ($xml->attrs['type'] == 'set') {
-			$this->send("<iq type=\"reply\" id=\"{$xml->attrs['id']}\" to=\"{$xml->attrs['from']}\" />");
+		if (($xml->attrs['type'] ?? null) == 'set') {
+			$id = $xml->attrs['id'] ?? '';
+			$from = $xml->attrs['from'] ?? '';
+			$this->send("<iq type=\"reply\" id=\"{$id}\" to=\"{$from}\" />");
 		}
 	}
 
@@ -425,7 +428,7 @@ class XMPP extends XMLStream {
 		$vcard_array = array();
 		$vcard = $xml->sub('vcard');
 		// go through all of the sub elements and add them to the vcard array
-		foreach ($vcard->subs as $sub) {
+		foreach ((is_object($vcard) ? $vcard->subs : array()) as $sub) {
 			if ($sub->subs) {
 				$vcard_array[$sub->name] = array();
 				foreach ($sub->subs as $sub_child) {
@@ -435,7 +438,7 @@ class XMPP extends XMLStream {
 				$vcard_array[$sub->name] = $sub->data;
 			}
 		}
-		$vcard_array['from'] = $xml->attrs['from'];
+		$vcard_array['from'] = $xml->attrs['from'] ?? null;
 		$this->event('vcard', $vcard_array);
 	}
 }
